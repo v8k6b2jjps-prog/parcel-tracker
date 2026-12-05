@@ -335,9 +335,15 @@
       return { Found: true, InternalNum: info.join("  "), Events: events };
     }
 
-    function findEventArray(node, bestRef) {
+function findEventArray(node, bestRef) {
       if (Array.isArray(node)) {
-        const objs = node.filter((x) => x && typeof x === "object" && !Array.isArray(x));
+        const objs = node.filter(
+          (x) =>
+            x &&
+            typeof x === "object" &&
+            !Array.isArray(x) &&
+            ("StatusDate" in x || "Status" in x || "statusDate" in x || "status" in x)
+        );
         if (objs.length > 0 && objs.length >= bestRef.current.length) bestRef.current = objs;
         for (const item of node) findEventArray(item, bestRef);
       } else if (node && typeof node === "object") {
@@ -357,9 +363,15 @@
       if (!rawJson || !rawJson.trim()) return { Found: false, Events: [], Raw: "(empty response)" };
       let obj;
       try { obj = JSON.parse(rawJson); } catch { return { Found: false, Events: [], Raw: rawJson }; }
-      const bestRef = { current: [] };
-      findEventArray(obj, bestRef);
-      return { Found: bestRef.current.length > 0, Events: bestRef.current, Raw: rawJson };
+
+      let events = Array.isArray(obj.Maslul) ? obj.Maslul : [];
+      if (!events.length) {
+        const bestRef = { current: [] };
+        findEventArray(obj, bestRef);
+        events = bestRef.current;
+      }
+
+      return { Found: events.length > 0, Events: events, Raw: rawJson };
     }
 
     async function trackExelot(num) {
